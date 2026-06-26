@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Image Recognition Assistant</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #020617, #111827, #312e81);
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 980px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 28px;
+      padding: 32px;
+      text-align: center;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(18px);
+    }
+
+    h1 {
+      font-size: clamp(34px, 6vw, 64px);
+      line-height: 1;
+      letter-spacing: -2px;
+      margin-bottom: 14px;
+    }
+
+    .gradient {
+      background: linear-gradient(90deg, #a5b4fc, #67e8f9);
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+
+    .subtitle {
+      color: #cbd5e1;
+      max-width: 740px;
+      margin: 0 auto 24px;
+      line-height: 1.6;
+      font-size: 17px;
+    }
+
+    button {
+      background: #6366f1;
+      color: white;
+      border: none;
+      padding: 14px 24px;
+      font-size: 16px;
+      font-weight: bold;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: 0.2s ease;
+      margin: 8px;
+    }
+
+    button:hover {
+      background: #4f46e5;
+      transform: translateY(-2px);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+      margin-top: 28px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 22px;
+      padding: 22px;
+      min-height: 330px;
+    }
+
+    h2 {
+      margin-bottom: 15px;
+    }
+
+    #webcam-container {
+      display: flex;
+      justify-content: center;
+      margin-top: 18px;
+    }
+
+    #webcam-container canvas {
+      border-radius: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      max-width: 100%;
+    }
+
+    #label-container {
+      display: grid;
+      gap: 10px;
+      margin-top: 18px;
+      text-align: left;
+    }
+
+    .prediction {
+      background: rgba(255, 255, 255, 0.09);
+      padding: 12px;
+      border-radius: 12px;
+      color: #e5e7eb;
+      font-size: 15px;
+    }
+
+    .bar {
+      height: 8px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #818cf8, #22d3ee);
+      width: 0%;
+      transition: width 0.2s ease;
+    }
+
+    #assistant-response {
+      margin-top: 20px;
+      background: rgba(99, 102, 241, 0.24);
+      border: 1px solid rgba(129, 140, 248, 0.45);
+      border-radius: 18px;
+      min-height: 110px;
+      padding: 22px;
+      font-size: 23px;
+      font-weight: bold;
+      line-height: 1.4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .status {
+      color: #fde68a;
+      margin-top: 12px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .small {
+      color: #cbd5e1;
+      font-size: 14px;
+      line-height: 1.6;
+      margin-top: 14px;
+    }
+
+    code {
+      color: #93c5fd;
+    }
+
+    @media (max-width: 800px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .container {
+        padding: 22px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>AI Image <span class="gradient">Recognition Assistant</span></h1>
+    <p class="subtitle">
+      This website uses your Google Teachable Machine image model through the shareable model link.
+      Click start, allow camera permission, and the AI assistant will recognize the image.
+    </p>
+
+    <button type="button" onclick="init()">Start AI Assistant</button>
+    <div class="status" id="status">Ready to start. Model: <code>https://teachablemachine.withgoogle.com/models/YEC_74ViW/</code></div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Camera</h2>
+        <div id="webcam-container"></div>
+        <p class="small">
+          Allow camera access when your browser asks for permission.
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>Prediction Result</h2>
+        <div id="label-container"></div>
+
+        <div id="assistant-response">
+          Click Start AI Assistant.
+        </div>
+      </div>
+    </div>
+
+    <p class="small">
+      This version already contains your Teachable Machine model URL, so you only need to upload this
+      <code>index.html</code> file to GitHub Pages, Vercel, or Netlify.
+    </p>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+  <script type="text/javascript">
+    const URL = "https://teachablemachine.withgoogle.com/models/YEC_74ViW/";
+
+    let model, webcam, labelContainer, maxPredictions;
+
+    async function init() {
+      try {
+        document.getElementById("status").innerHTML = "Loading model...";
+
+        const modelURL = URL + "model.json";
+        const metadataURL = URL + "metadata.json";
+
+        model = await tmImage.load(modelURL, metadataURL);
+        maxPredictions = model.getTotalClasses();
+
+        const flip = true;
+        webcam = new tmImage.Webcam(320, 320, flip);
+        await webcam.setup();
+        await webcam.play();
+
+        window.requestAnimationFrame(loop);
+
+        document.getElementById("webcam-container").innerHTML = "";
+        document.getElementById("webcam-container").appendChild(webcam.canvas);
+
+        labelContainer = document.getElementById("label-container");
+        labelContainer.innerHTML = "";
+
+        for (let i = 0; i < maxPredictions; i++) {
+          const div = document.createElement("div");
+          div.className = "prediction";
+          labelContainer.appendChild(div);
+        }
+
+        document.getElementById("status").innerHTML = "Model loaded successfully.";
+
+      } catch (error) {
+        console.error(error);
+        document.getElementById("status").innerHTML =
+          "Error: Model could not be loaded. Please check the model link and camera permission.";
+      }
+    }
+
+    async function loop() {
+      webcam.update();
+      await predict();
+      window.requestAnimationFrame(loop);
+    }
+
+    async function predict() {
+      const prediction = await model.predict(webcam.canvas);
+
+      let topPrediction = prediction[0];
+
+      for (let i = 0; i < maxPredictions; i++) {
+        if (prediction[i].probability > topPrediction.probability) {
+          topPrediction = prediction[i];
+        }
+
+        const percent = (prediction[i].probability * 100).toFixed(1);
+
+        labelContainer.childNodes[i].innerHTML = `
+          <strong>${prediction[i].className}</strong>: ${percent}%
+          <div class="bar">
+            <div class="bar-fill" style="width:${percent}%"></div>
+          </div>
+        `;
+      }
+
+      showAssistantResponse(topPrediction.className, topPrediction.probability);
+    }
+
+    function showAssistantResponse(className, probability) {
+      const responseBox = document.getElementById("assistant-response");
+      const confidence = Math.round(probability * 100);
+
+      if (probability < 0.55) {
+        responseBox.innerHTML = "I am not fully sure. Please show the object clearly.";
+        return;
+      }
+
+      const lowerClass = className.toLowerCase();
+
+      if (lowerClass.includes("book")) {
+        responseBox.innerHTML = "This is a book. You can use it for studying.";
+      } else if (lowerClass.includes("pen")) {
+        responseBox.innerHTML = "This is a pen. You can use it for writing.";
+      } else if (lowerClass.includes("phone") || lowerClass.includes("mobile")) {
+        responseBox.innerHTML = "This is a mobile phone.";
+      } else if (lowerClass.includes("bottle")) {
+        responseBox.innerHTML = "This is a bottle. Stay hydrated.";
+      } else if (lowerClass.includes("background") || lowerClass.includes("no object")) {
+        responseBox.innerHTML = "No clear object detected.";
+      } else {
+        responseBox.innerHTML = "I detected: " + className + " with " + confidence + "% confidence.";
+      }
+    }
+  </script>
+</body>
+</html>
