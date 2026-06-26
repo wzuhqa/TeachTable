@@ -186,11 +186,11 @@
     <h1>AI Image <span class="gradient">Recognition Assistant</span></h1>
     <p class="subtitle">
       This website uses your Google Teachable Machine image model through the shareable model link.
-      Click start, allow camera permission, and the AI assistant will recognize the image.
+      The Human class is ignored, so only object classes are shown.
     </p>
 
     <button type="button" onclick="init()">Start AI Assistant</button>
-    <div class="status" id="status">Ready to start. Model: <code>https://teachablemachine.withgoogle.com/models/YEC_74ViW/</code></div>
+    <div class="status" id="status">Ready to start. Model connected.</div>
 
     <div class="grid">
       <div class="card">
@@ -212,8 +212,7 @@
     </div>
 
     <p class="small">
-      This version already contains your Teachable Machine model URL, so you only need to upload this
-      <code>index.html</code> file to GitHub Pages, Vercel, or Netlify.
+      This version already contains your Teachable Machine model URL and hides the Human class.
     </p>
   </div>
 
@@ -223,7 +222,14 @@
   <script type="text/javascript">
     const URL = "https://teachablemachine.withgoogle.com/models/YEC_74ViW/";
 
+    // These classes will be hidden and ignored by the assistant.
+    const IGNORED_CLASSES = ["human", "person"];
+
     let model, webcam, labelContainer, maxPredictions;
+
+    function isIgnoredClass(className) {
+      return IGNORED_CLASSES.includes(className.trim().toLowerCase());
+    }
 
     async function init() {
       try {
@@ -248,13 +254,7 @@
         labelContainer = document.getElementById("label-container");
         labelContainer.innerHTML = "";
 
-        for (let i = 0; i < maxPredictions; i++) {
-          const div = document.createElement("div");
-          div.className = "prediction";
-          labelContainer.appendChild(div);
-        }
-
-        document.getElementById("status").innerHTML = "Model loaded successfully.";
+        document.getElementById("status").innerHTML = "Model loaded successfully. Human class is ignored.";
 
       } catch (error) {
         console.error(error);
@@ -272,21 +272,36 @@
     async function predict() {
       const prediction = await model.predict(webcam.canvas);
 
-      let topPrediction = prediction[0];
+      // Remove Human/Person from visible predictions and assistant logic.
+      const visiblePredictions = prediction.filter(item => !isIgnoredClass(item.className));
 
-      for (let i = 0; i < maxPredictions; i++) {
-        if (prediction[i].probability > topPrediction.probability) {
-          topPrediction = prediction[i];
+      labelContainer.innerHTML = "";
+
+      if (visiblePredictions.length === 0) {
+        document.getElementById("assistant-response").innerHTML =
+          "Only ignored classes were detected. Please show an object.";
+        return;
+      }
+
+      let topPrediction = visiblePredictions[0];
+
+      for (let i = 0; i < visiblePredictions.length; i++) {
+        if (visiblePredictions[i].probability > topPrediction.probability) {
+          topPrediction = visiblePredictions[i];
         }
 
-        const percent = (prediction[i].probability * 100).toFixed(1);
+        const percent = (visiblePredictions[i].probability * 100).toFixed(1);
 
-        labelContainer.childNodes[i].innerHTML = `
-          <strong>${prediction[i].className}</strong>: ${percent}%
+        const div = document.createElement("div");
+        div.className = "prediction";
+        div.innerHTML = `
+          <strong>${visiblePredictions[i].className}</strong>: ${percent}%
           <div class="bar">
             <div class="bar-fill" style="width:${percent}%"></div>
           </div>
         `;
+
+        labelContainer.appendChild(div);
       }
 
       showAssistantResponse(topPrediction.className, topPrediction.probability);
